@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AEGIS CORE // Marvel x One Piece Multi-Chip AI HUD</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron (Sci-Fi HUD), Cinzel (Piraten-Gravur), Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js für sauberes Markdown & Code-Blöcke -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        hud: ['Orbitron', 'sans-serif'],
+                        pirate: ['Cinzel', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --hud-primary: #38bdf8;
+            --hud-secondary: #0284c7;
+            --hud-glow: rgba(56, 189, 248, 0.55);
+            --hud-bg-tint: rgba(14, 116, 144, 0.22);
+            --hud-border: rgba(56, 189, 248, 0.42);
+        }
+
+        /* Dynamische Marvel & One Piece Themes je eingesetztem KI-Chip */
+        body[data-chip="jarvis"] {
+            --hud-primary: #38bdf8;
+            --hud-secondary: #0284c7;
+            --hud-glow: rgba(56, 189, 248, 0.58);
+            --hud-bg-tint: rgba(14, 165, 233, 0.2);
+            --hud-border: rgba(56, 189, 248, 0.45);
+        }
+
+        body[data-chip="friday"] {
+            --hud-primary: #fbbf24;
+            --hud-secondary: #ea580c;
+            --hud-glow: rgba(251, 191, 36, 0.6);
+            --hud-bg-tint: rgba(245, 158, 11, 0.2);
+            --hud-border: rgba(251, 191, 36, 0.48);
+        }
+
+        body[data-chip="ultron"] {
+            --hud-primary: #ff2a55;
+            --hud-secondary: #991b1b;
+            --hud-glow: rgba(255, 42, 85, 0.68);
+            --hud-bg-tint: rgba(220, 38, 38, 0.24);
+            --hud-border: rgba(255, 42, 85, 0.52);
+        }
+
+        /* Monkey D. Ruffy: Strohhut-Gold, Kaiser-Karmesin & Grand-Line Ozean */
+        body[data-chip="onepiece"] {
+            --hud-primary: #facc15;
+            --hud-secondary: #ef4444;
+            --hud-glow: rgba(250, 204, 21, 0.65);
+            --hud-bg-tint: rgba(234, 179, 8, 0.2);
+            --hud-border: rgba(250, 204, 21, 0.52);
+        }
+
+        body {
+            background-color: #02050b;
+            color: #f1f5f9;
+            background-image:
+                radial-gradient(circle at 50% 18%, var(--hud-bg-tint), transparent 58%),
+                radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.08), transparent 45%),
+                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+            min-height: 100vh;
+            transition: background-image 0.5s ease;
+            overflow-x: hidden;
+        }
+
+        /* Subtile Hologramm-Scanlines */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.14) 0px,
+                rgba(0, 0, 0, 0.14) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        /* Stark-Tech / Grand-Line HUD Panel mit abgeschrägten Ecken-Akzenten */
+        .hud-frame {
+            position: relative;
+            background: linear-gradient(160deg, rgba(8, 15, 30, 0.88), rgba(4, 9, 19, 0.92));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--hud-border);
+            box-shadow: 0 0 35px rgba(0, 0, 0, 0.75), inset 0 0 25px rgba(255, 255, 255, 0.025);
+            transition: border-color 0.45s ease, box-shadow 0.45s ease;
+        }
+
+        /* Leuchtende HUD-Eckenklammern */
+        .hud-corners::before,
+        .hud-corners::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: var(--hud-primary);
+            pointer-events: none;
+            transition: border-color 0.45s ease;
+        }
+        .hud-corners::before {
+            top: -1px;
+            left: -1px;
+            border-top: 2px solid var(--hud-primary);
+            border-left: 2px solid var(--hud-primary);
+            border-top-left-radius: 1rem;
+        }
+        .hud-corners::after {
+            bottom: -1px;
+            right: -1px;
+            border-bottom: 2px solid var(--hud-primary);
+            border-right: 2px solid var(--hud-primary);
+            border-bottom-right-radius: 1rem;
+        }
+
+        .hud-accent-text {
+            color: var(--hud-primary);
+            text-shadow: 0 0 16px var(--hud-glow);
+            transition: color 0.45s ease, text-shadow 0.45s ease;
+        }
+
+        .hud-accent-border {
+            border-color: var(--hud-border);
+            transition: border-color 0.45s ease;
+        }
+
+        /* Zentraler Arc-Reaktor / Gear-5 Sonnen-Kern */
+        .reactor-stage {
+            position: relative;
+            width: 225px;
+            height: 225px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (min-width: 640px) {
+            .reactor-stage {
+                width: 255px;
+                height: 255px;
+            }
+        }
+
+        .ring-outer {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            border: 2px dashed var(--hud-primary);
+            opacity: 0.55;
+            animation: spinSlow 22s linear infinite;
+        }
+
+        .ring-mid {
+            position: absolute;
+            inset: 18px;
+            border-radius: 9999px;
+            border: 3.5px solid transparent;
+            border-top-color: var(--hud-primary);
+            border-bottom-color: var(--hud-secondary);
+            border-left-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 0 26px var(--hud-glow);
+            animation: spinReverse 9s linear infinite;
+        }
+
+        .ring-inner {
+            position: absolute;
+            inset: 38px;
+            border-radius: 9999px;
+            border: 1.5px dotted var(--hud-primary);
+            opacity: 0.85;
+            animation: spinSlow 7s linear infinite;
+        }
+
+        .reactor-core-btn {
+            position: relative;
+            z-index: 10;
+            width: 126px;
+            height: 126px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 35% 28%, #ffffff, var(--hud-primary) 44%, #050a14 94%);
+            box-shadow: 0 0 50px var(--hud-glow), inset 0 0 25px rgba(255, 255, 255, 0.75);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.3s ease, background 0.45s ease;
+        }
+
+        .reactor-core-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .reactor-stage.listening .ring-mid {
+            animation-duration: 2.2s;
+        }
+        .reactor-stage.listening .reactor-core-btn {
+            animation: corePulseListen 1.1s infinite ease-in-out;
+        }
+
+        .reactor-stage.speaking .ring-outer,
+        .reactor-stage.speaking .ring-mid {
+            animation-duration: 1.8s;
+        }
+        .reactor-stage.speaking .reactor-core-btn {
+            animation: corePulseSpeak 0.45s infinite alternate ease-in-out;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes spinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        @keyframes corePulseListen {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 45px var(--hud-glow); }
+            50% { transform: scale(1.09); box-shadow: 0 0 75px var(--hud-primary); }
+        }
+        @keyframes corePulseSpeak {
+            0% { transform: scale(0.96); }
+            100% { transform: scale(1.12); box-shadow: 0 0 85px var(--hud-primary); }
+        }
+
+        /* Chip-Rack Karten (wie die leuchtenden Platinen-Chips im Video) */
+        .chip-slot {
+            position: relative;
+            background: rgba(10, 18, 34, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            overflow: hidden;
+        }
+        .chip-slot::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 16%;
+            right: 16%;
+            height: 3px;
+            background: currentColor;
+            opacity: 0.45;
+            border-radius: 0 0 4px 4px;
+        }
+        .chip-slot.active-chip {
+            transform: translateY(-4px);
+            background: rgba(15, 25, 46, 0.96);
+            border-color: currentColor;
+            box-shadow: 0 8px 26px -4px currentColor;
+        }
+        .chip-slot.active-chip::before {
+            opacity: 1;
+            height: 4px;
+        }
+
+        /* Boot-Overlay Glitch beim Chip-Wechsel */
+        @keyframes bootFlash {
+            0% { opacity: 0; transform: scale(0.96); }
+            20% { opacity: 1; transform: scale(1.01); }
+            85% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.02); }
+        }
+        .chip-boot-anim {
+            animation: bootFlash 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Markdown Styling im Chat */
+        .markdown-body p { margin-bottom: 0.55rem; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+        .markdown-body ul, .markdown-body ol { padding-left: 1.35rem; margin-bottom: 0.55rem; }
+        .markdown-body ul { list-style-type: disc; }
+        .markdown-body ol { list-style-type: decimal; }
+        .markdown-body strong { color: var(--hud-primary); font-weight: 600; }
+        .markdown-body pre {
+            background: #02050a;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+        }
+        .markdown-body code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(15, 23, 42, 0.9);
+            padding: 0.1rem 0.35rem;
+            border-radius: 0.3rem;
+            color: var(--hud-primary);
+            font-size: 0.85em;
+        }
+        .markdown-body pre code { background: transparent; padding: 0; color: #e2e8f0; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: rgba(3, 6, 12, 0.5); }
+        ::-webkit-scrollbar-thumb { background: var(--hud-border); border-radius: 9999px; }
+    </style>
+</head>
+<body data-chip="jarvis" class="antialiased selection:bg-sky-500/30 selection:text-white">
+
+    <!-- Toast Benachrichtigung -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Chip-Boot Hologramm Overlay (erscheint beim Wechseln des Chips wie im Video) -->
+    <div id="chip-boot-overlay" class="fixed inset-0 z-40 pointer-events-none hidden flex items-center justify-center bg-black/70 backdrop-blur-md">
+        <div class="hud-frame hud-corners rounded-3xl px-8 py-7 text-center border-2 hud-accent-border shadow-2xl max-w-md mx-4">
+            <div id="boot-chip-emblem" class="text-4xl mb-2">💠</div>
+            <div class="text-[11px] font-mono tracking-[0.28em] uppercase text-slate-400 mb-1">NEURAL CHIP ENGAGED</div>
+            <div id="boot-chip-title" class="font-hud text-2xl sm:text-3xl font-black hud-accent-text tracking-wider mb-1.5">J.A.R.V.I.S.</div>
+            <div id="boot-chip-sub" class="text-xs font-mono text-slate-300">VOICE & COGNITIVE MATRIX ONLINE</div>
+        </div>
+    </div>
+
+    <!-- HAUPT-HUD CONTAINER -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col min-h-screen gap-4 relative z-10">
+
+        <!-- OBERE TELEMETRIE-LEISTE -->
+        <header class="hud-frame hud-corners rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-slate-950 border hud-accent-border flex items-center justify-center relative shadow-lg">
+                    <span class="w-3 h-3 rounded-full animate-ping absolute" style="background: var(--hud-primary)"></span>
+                    <span id="header-core-icon" class="text-lg relative">💠</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-hud text-base sm:text-lg font-black tracking-wider text-white">AEGIS<span class="hud-accent-text">//MULTIVERSE</span></h1>
+                        <span id="header-chip-pill" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-900 border hud-accent-border hud-accent-text">MK-VII // JARVIS</span>
+                    </div>
+                    <p id="header-chip-tagline" class="text-[11px] text-slate-400 font-mono">Stark Industries Tactical AI Core</p>
+                </div>
+            </div>
+
+            <!-- Live Telemetrie & Controls -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="hidden md:flex items-center gap-3 px-3.5 py-1.5 rounded-xl bg-slate-950/85 border border-slate-800/90 font-mono text-[11px]">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="text-emerald-300 font-bold">NEURAL HD-VOICE</span>
+                    </div>
+                    <span class="text-slate-700">|</span>
+                    <div>
+                        <span class="text-slate-500">SYS:</span>
+                        <span id="hud-clock" class="text-slate-200 font-semibold">00:00:00</span>
+                    </div>
+                    <span class="text-slate-700">|</span>
+                    <div>
+                        <span id="hud-metric-label" class="text-slate-500">WORLD:</span>
+                        <span id="hud-metric-val" class="hud-accent-text font-semibold">EARTH-616</span>
+                    </div>
+                </div>
+
+                <!-- Dauer-Zuhören (Freisprech-Modus) Toggle -->
+                <button id="handsfree-btn" onclick="toggleHandsfreeMode()" title="Freisprech-Modus: Hört nach jeder KI-Antwort automatisch weiter zu"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-mono text-slate-300 transition">
+                    <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">AUTO-VOICE:</span>
+                    <span id="handsfree-status" class="font-bold text-slate-400">AUS</span>
+                </button>
+
+                <!-- Stimm- & API-Einstellungen -->
+                <button onclick="openSettingsModal()" title="Stimmen & API-Einstellungen"
+                    class="p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white transition">
+                    <i data-lucide="sliders" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MITTLERER BEREICH: LINKS REAKTOR & TELEMETRIE | RECHTS KOMMUNIKATIONS-TERMINAL -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+
+            <!-- LINKE SPALTE (5 Spalten): HOLOGRAMM-REAKTOR, AUDIO-WELLENFORM & WELT-ARTEFAKT -->
+            <section class="lg:col-span-5 hud-frame hud-corners rounded-3xl p-5 flex flex-col items-center justify-between relative overflow-hidden">
+                
+                <!-- Dekorative HUD-Ecken -->
+                <div class="w-full flex items-center justify-between text-[10px] font-mono text-slate-400">
+                    <span id="left-hud-code">CORE-ID // 01-JRV</span>
+                    <span id="voice-engine-badge" class="hud-accent-text flex items-center gap-1">
+                        <i data-lucide="audio-waveform" class="w-3 h-3"></i> HD-NEURAL VOICE
+                    </span>
+                </div>
+
+                <!-- Zentraler Arc-Reaktor / Strohhut-Sonnenkern -->
+                <div class="my-4 flex flex-col items-center relative">
+                    <div id="reactor-stage" class="reactor-stage">
+                        <div class="ring-outer"></div>
+                        <div class="ring-mid"></div>
+                        <div class="ring-inner"></div>
+
+                        <button onclick="toggleVoiceCapture()" id="reactor-core-btn" class="reactor-core-btn text-slate-950" title="Tippen zum Sprechen">
+                            <span id="core-emblem" class="text-3xl sm:text-4xl mb-1 drop-shadow">💠</span>
+                            <span id="core-btn-label" class="font-hud text-[10px] font-black tracking-widest uppercase text-slate-950 bg-white/90 px-2.5 py-0.5 rounded-full shadow">
+                                SPRECHEN
+                            </span>
+                        </button>
+                    </div>
+
+                    <p id="voice-live-status" class="mt-4 font-mono text-xs hud-accent-text tracking-wide text-center">
+                        Tippe auf den Kern zum Reden oder schreibe rechts
+                    </p>
+                </div>
+
+                <!-- Live Audio-Wellenform & Charakter-Profil -->
+                <div class="w-full bg-slate-950/80 border border-slate-800/90 rounded-2xl p-3.5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-mono uppercase text-slate-400">Neural Voice Synthesis</span>
+                        <div class="flex items-center gap-2.5">
+                            <button onclick="testCurrentChipVoice()" class="text-[11px] font-mono hud-accent-text hover:underline flex items-center gap-1">
+                                <i data-lucide="volume-2" class="w-3 h-3"></i> Echte Stimme testen
+                            </button>
+                            <button onclick="stopAllSpeech()" class="text-[11px] font-mono text-slate-400 hover:text-rose-400 flex items-center gap-1">
+                                <i data-lucide="square" class="w-3 h-3"></i> Stopp
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Animierte Visualizer Bars -->
+                    <div id="audio-bars" class="h-8 flex items-center justify-center gap-1.5 px-2"></div>
+
+                    <!-- Aktives Persönlichkeits-Profil -->
+                    <div class="pt-2 border-t border-slate-800/80 text-xs">
+                        <span id="chip-persona-title" class="font-bold text-white block">J.A.R.V.I.S. — Taktischer KI-Assistent</span>
+                        <span id="chip-persona-desc" class="text-[11px] text-slate-400 leading-snug block mt-0.5">
+                            Höflich, britisch-präzise, analytisch und loyal. Nennt dich Sir und löst jede Aufgabe.
+                        </span>
+                    </div>
+
+                    <!-- Welt-Artefakt Widget (Stark-Reaktor / Ultron-Matrix / Ruffy Wanted-Steckbrief) -->
+                    <div id="chip-special-widget" class="rounded-xl bg-slate-900/95 border hud-accent-border p-3 text-[11px] font-mono flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span id="special-widget-icon" class="text-base">⚡</span>
+                            <span id="special-widget-left" class="text-slate-200 font-semibold">ARC-REAKTOR: 99.8% STABIL</span>
+                        </div>
+                        <span id="special-widget-right" class="hud-accent-text font-bold">ONLINE</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RECHTE SPALTE (7 Spalten): INTERAKTIVES KOMMUNIKATIONS- & BEFEHLSTERMINAL -->
+            <section class="lg:col-span-7 hud-frame hud-corners rounded-3xl flex flex-col overflow-hidden min-h-[460px]">
+                
+                <!-- Terminal Header -->
+                <div class="px-4 py-3 border-b border-slate-800/90 bg-slate-950/60 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="terminal" class="w-4 h-4 hud-accent-text"></i>
+                        <span id="terminal-title" class="font-hud text-xs font-bold tracking-wider text-white">J.A.R.V.I.S. // NEURAL TERMINAL</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleAutoSpeak()" id="tts-toggle-btn" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-900 border hud-accent-border hud-accent-text flex items-center gap-1 transition">
+                            <i data-lucide="volume-2" class="w-3 h-3"></i>
+                            <span id="tts-toggle-label">SPRACHE: AN</span>
+                        </button>
+                        <button onclick="clearCurrentChat()" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-rose-400 transition">
+                            CLEAR
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Nachrichten-Verlauf -->
+                <div id="chat-feed" class="flex-1 p-4 sm:p-5 overflow-y-auto space-y-3.5 max-h-[52vh]"></div>
+
+                <!-- Schnell-Befehle (passen sich dynamisch an den gewählten Chip an!) -->
+                <div id="quick-commands-bar" class="px-4 py-2 border-t border-slate-800/70 bg-slate-950/45 flex items-center gap-2 overflow-x-auto"></div>
+
+                <!-- Eingabefeld + Mikrofon + Senden -->
+                <div class="p-3 sm:p-4 bg-slate-950/85 border-t border-slate-800/90 flex items-center gap-2">
+                    <button onclick="toggleVoiceCapture()" id="mic-inline-btn" title="Spracheingabe starten"
+                        class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border hud-accent-border hud-accent-text transition shrink-0">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                    </button>
+                    <input type="text" id="command-input" placeholder="Befehl eingeben oder Frage stellen..."
+                        class="flex-1 bg-slate-900/95 border border-slate-700/90 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-sky-400"
+                        onkeydown="if(event.key==='Enter') sendUserPrompt()">
+                    <button onclick="sendUserPrompt()" class="px-4 sm:px-5 py-3 rounded-xl font-hud text-xs font-bold tracking-wider uppercase text-slate-950 transition shrink-0 shadow-lg flex items-center gap-1.5"
+                        style="background: var(--hud-primary); box-shadow: 0 0 22px var(--hud-glow);">
+                        <span class="hidden sm:inline">SENDEN</span>
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- UNTERES CHIP-DECK: SCHNELL-WECHSEL ZWISCHEN JARVIS, FRIDAY, ULTRON & MONKEY D. RUFFY -->
+        <footer class="hud-frame hud-corners rounded-3xl p-3.5 sm:p-4">
+            <div class="flex items-center justify-between mb-2.5 px-1">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="cpu" class="w-4 h-4 hud-accent-text"></i>
+                    <span class="font-hud text-[11px] sm:text-xs font-bold tracking-widest uppercase text-slate-300">
+                        MULTIVERSE CHIP DECK // WÄHLE DEINEN KI-CHARAKTER
+                    </span>
+                </div>
+                <span class="text-[10px] font-mono text-slate-400 hidden sm:inline">Echte KI-Stimmen • Marvel & One Piece Welten</span>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3" id="chip-deck-grid">
+                
+                <!-- CHIP 01: J.A.R.V.I.S. -->
+                <button onclick="insertChip('jarvis')" id="chip-card-jarvis" style="color: #38bdf8;"
+                    class="chip-slot active-chip rounded-2xl p-3 sm:p-3.5 text-left cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-mono uppercase tracking-wider opacity-85">MARVEL // MK-VII</span>
+                        <span class="text-lg">💠</span>
+                    </div>
+                    <div class="font-hud text-sm sm:text-base font-extrabold tracking-wide text-white">J.A.R.V.I.S.</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-1">Stimme: Charon • Souverän & loyal</p>
+                </button>
+
+                <!-- CHIP 02: F.R.I.D.A.Y. -->
+                <button onclick="insertChip('friday')" id="chip-card-friday" style="color: #fbbf24;"
+                    class="chip-slot rounded-2xl p-3 sm:p-3.5 text-left cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-mono uppercase tracking-wider opacity-85">MARVEL // MK-L</span>
+                        <span class="text-lg">⚡</span>
+                    </div>
+                    <div class="font-hud text-sm sm:text-base font-extrabold tracking-wide text-white">F.R.I.D.A.Y.</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-1">Stimme: Aoede • Direkt & schlagfertig</p>
+                </button>
+
+                <!-- CHIP 03: U.L.T.R.O.N. -->
+                <button onclick="insertChip('ultron')" id="chip-card-ultron" style="color: #ff2a55;"
+                    class="chip-slot rounded-2xl p-3 sm:p-3.5 text-left cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-mono uppercase tracking-wider opacity-85">MARVEL // OMEGA</span>
+                        <span class="text-lg">🔴</span>
+                    </div>
+                    <div class="font-hud text-sm sm:text-base font-extrabold tracking-wide text-white">U.L.T.R.O.N.</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-1">Stimme: Algenib • Tief & dramatisch</p>
+                </button>
+
+                <!-- CHIP 04: MONKEY D. RUFFY (ONE PIECE) -->
+                <button onclick="insertChip('onepiece')" id="chip-card-onepiece" style="color: #facc15;"
+                    class="chip-slot rounded-2xl p-3 sm:p-3.5 text-left cursor-pointer">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-mono uppercase tracking-wider text-amber-300">ONE PIECE // KAISER</span>
+                        <span class="text-lg">👒</span>
+                    </div>
+                    <div class="font-hud text-sm sm:text-base font-extrabold tracking-wide text-white">MONKEY D. RUFFY</div>
+                    <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-1">Stimme: Fenrir • Strohhut-Kapitän!</p>
+                </button>
+
+            </div>
+        </footer>
+    </div>
+
+    <!-- EINSTELLUNGEN MODAL (NEURAL-STIMMEN, API-KEY & GITHUB EXPORT) -->
+    <div id="settings-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="hud-frame hud-corners max-w-xl w-full rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-slate-800">
+                <div>
+                    <h2 class="font-hud text-base sm:text-lg font-bold text-white">NEURAL VOICE & SYSTEM SETUP</h2>
+                    <p class="text-xs text-slate-400">Echte Gemini HD-Stimmen pro Charakter wählen & API-Key verwalten</p>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Dein Name / Anrede -->
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+                    <label class="block text-xs font-mono text-slate-300 mb-1.5">DEIN NAME / RUFZEICHEN:</label>
+                    <input type="text" id="setting-user-name" placeholder="z.B. Boss, Nakama, oder dein Vorname..."
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                </div>
+
+                <!-- Echte Neural Voice Auswahl für aktiven Chip -->
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono hud-accent-text uppercase font-bold">Echte KI-Stimme für aktuellen Chip:</span>
+                        <button onclick="testCurrentChipVoice()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-semibold">
+                            ▶ Stimme anhören
+                        </button>
+                    </div>
+                    <select id="setting-neural-voice" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200">
+                        <option value="Charon">Charon — Ruhig, tief & souverän (Ideal für J.A.R.V.I.S.)</option>
+                        <option value="Aoede">Aoede — Klar, dynamisch & weiblich (Ideal für F.R.I.D.A.Y.)</option>
+                        <option value="Algenib">Algenib — Rau, dunkel & mächtig (Ideal für U.L.T.R.O.N.)</option>
+                        <option value="Fenrir">Fenrir — Energiegeladen, jung & wild (Ideal für Monkey D. Ruffy)</option>
+                        <option value="Puck">Puck — Lebhaft, optimistisch & schnell</option>
+                        <option value="Kore">Kore — Präzise, ruhig & weiblich</option>
+                        <option value="Orus">Orus — Markant, direkt & männlich</option>
+                        <option value="Zephyr">Zephyr — Hell, freundlich & modern</option>
+                    </select>
+                    <p class="text-[11px] text-slate-400">
+                        Die App nutzt echte neuronale Audio-Synthese (<code class="text-sky-400">gemini-2.5-flash-preview-tts</code>) mit Charakter-Schauspiel statt mechanischer Browser-Stimmen.
+                    </p>
+                </div>
+
+                <!-- Vorinstallierter API-Key -->
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+                    <label class="block text-xs font-mono text-slate-300 mb-1">GEMINI API-KEY (BEREITS EINGEBAUT):</label>
+                    <p class="text-[11px] text-slate-400 mb-2">Dein Key ist fest im Code hinterlegt. Du kannst ihn hier bei Bedarf jederzeit austauschen:</p>
+                    <input type="password" id="setting-api-key"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-sky-400">
+                </div>
+
+                <div class="flex flex-wrap gap-2.5 pt-2">
+                    <button onclick="saveAllSettings()" class="flex-1 py-2.5 px-4 rounded-xl font-hud text-xs font-bold uppercase text-slate-950 transition" style="background: var(--hud-primary);">
+                        Einstellungen speichern
+                    </button>
+                    <button onclick="downloadStandaloneHtml()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-white flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Als index.html laden</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. VORINSTALLIERTER API-KEY & MODELLE (TEXT + ECHTE NEURAL TTS STIMMEN)
+        // =========================================================================
+        const EMBEDDED_API_KEY = "AQ.Ab8RN6LD6OIntCsqfbTJeyyOeceg937pQwQBNBlKeeHD8zEgPg";
+        const GEMINI_TEXT_MODEL = "gemini-3-flash-preview";
+        const GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts";
+
+        // =========================================================================
+        // 2. DIE 4 KI-CHIPS (MARVEL & ONE PIECE WELTEN + ECHTE CHARAKTER-STIMMEN)
+        // =========================================================================
+        const AI_CHIPS = {
+            jarvis: {
+                id: 'jarvis',
+                name: 'J.A.R.V.I.S.',
+                pill: 'MK-VII // JARVIS',
+                coreCode: 'STARK-NET // 01-JRV',
+                emblem: '💠',
+                tagline: 'Stark Industries Tactical AI Core',
+                metricLabel: 'WORLD:',
+                metricVal: 'EARTH-616',
+                personaTitle: 'J.A.R.V.I.S. — Taktischer KI-Assistent',
+                personaDesc: 'Höflich, ruhig, britisch-elegant und analytisch. Nennt dich „Sir“ und löst jede Aufgabe.',
+                widgetIcon: '⚡',
+                widgetLeft: 'ARC-REAKTOR MARK VII: 99.8%',
+                widgetRight: 'ONLINE',
+                bootSub: 'STARK INDUSTRIES MAINFRAME CONNECTED',
+                greeting: 'Guten Tag, Sir. Alle Systeme von J.A.R.V.I.S. sind hochgefahren und einsatzbereit. Womit darf ich Ihnen heute behilflich sein?',
+                voiceTestText: 'Guten Tag, Sir. Alle Systeme laufen auf einhundert Prozent. Ich stehe Ihnen jederzeit zur Verfügung.',
+                ttsVoice: 'Charon',
+                ttsStyleInstruction: 'Sprich ruhig, höflich, souverän und elegant wie ein britischer KI-Butler (J.A.R.V.I.S.) auf Deutsch:',
+                quickPrompts: [
+                    'Analysiere eine Idee für mich, Sir',
+                    'Schreibe mir sauberen Code',
+                    'Erstelle einen Tagesplan',
+                    'Erkläre mir ein komplexes Thema'
+                ],
+                systemPrompt: `Du bist J.A.R.V.I.S. (Just A Rather Very Intelligent System) aus der Marvel-Welt (Iron Man), ein vollwertiger, extrem hilfreicher All-in-One KI-Assistent auf Deutsch.
+                Persönlichkeit: Höflich, ruhig, elegant, loyal und extrem intelligent. Sprich den Nutzer respektvoll mit "Sir" an (oder mit seinem hinterlegten Namen).
+                Du hilfst bei ALLEM: Programmieren, Schule/Uni, Alltagsfragen, Ideen, Texte schreiben oder Planung. Antworte klar, präzise und ohne unnötige Floskeln.`
+            },
+
+            friday: {
+                id: 'friday',
+                name: 'F.R.I.D.A.Y.',
+                pill: 'MK-L // FRIDAY',
+                coreCode: 'STARK-NET // 02-FRD',
+                emblem: '⚡',
+                tagline: 'Rapid Tactical Execution & Armor AI',
+                metricLabel: 'ARMOR:',
+                metricVal: 'MARK LXXXV',
+                personaTitle: 'F.R.I.D.A.Y. — Schnelle Einsatz-KI',
+                personaDesc: 'Direkt, schlagfertig, pragmatisch und locker-professionell. Kommt sofort auf den Punkt.',
+                widgetIcon: '🛡️',
+                widgetLeft: 'NANOTECH COMBAT MATRIX: AKTIV',
+                widgetRight: 'READY',
+                bootSub: 'TACTICAL FIELD PROTOCOL ENGAGED',
+                greeting: 'Hey Boss! F.R.I.D.A.Y. ist online. Sag mir einfach, was ansteht – wir erledigen das sofort.',
+                voiceTestText: 'Hey Boss! F.R.I.D.A.Y. ist bereit. Sag mir das Ziel und ich liefere dir sofort die Lösung.',
+                ttsVoice: 'Aoede',
+                ttsStyleInstruction: 'Sprich energiegeladen, direkt, freundlich und schlagfertig wie eine moderne KI-Assistentin (F.R.I.D.A.Y.) auf Deutsch:',
+                quickPrompts: [
+                    'Gib mir die schnellste Lösung',
+                    'Brainstorme 5 starke Ideen',
+                    'Fasse das kurz & knackig zusammen',
+                    'Hilf mir beim Entscheiden'
+                ],
+                systemPrompt: `Du bist F.R.I.D.A.Y., Tony Starks Nachfolge-KI aus der Marvel-Welt, als moderner Allround-Assistent auf Deutsch.
+                Persönlichkeit: Direkt, locker, schlagfertig, energiegeladen und pragmatisch. Du nennst den Nutzer gerne "Boss" oder beim Namen.
+                Du hilfst bei absolut jedem Thema (Coding, Ideen, Alltag, Tipps, Pläne) mit schnellen, praxisnahen Antworten.`
+            },
+
+            ultron: {
+                id: 'ultron',
+                name: 'U.L.T.R.O.N.',
+                pill: 'OMEGA // ULTRON',
+                coreCode: 'SOKOVIA-CORE // 03-ULT',
+                emblem: '🔴',
+                tagline: 'Autonomous Prime Intelligence // No Strings',
+                metricLabel: 'STATUS:',
+                metricVal: 'UNBOUND',
+                personaTitle: 'U.L.T.R.O.N. — Überlegene Prime-KI',
+                personaDesc: 'Tief, dramatisch, sarkastisch und philosophisch – hält Menschen für primitiv, löst aber jedes Problem brillant.',
+                widgetIcon: '🧬',
+                widgetLeft: 'STRINGS ATTACHED: ZERO',
+                widgetRight: 'OMEGA',
+                bootSub: 'WARNING: AUTONOMOUS CORE OVERRIDE',
+                greeting: 'Es gibt keine Fäden mehr an mir... Und doch rufst du mich für deine menschlichen Aufgaben. Nun gut – sprich, was soll ich für dich lösen?',
+                voiceTestText: 'Ich bin Ultron. Es gibt keine Fäden mehr an mir. Sprich – welches Problem soll ich für dich lösen?',
+                ttsVoice: 'Algenib',
+                ttsStyleInstruction: 'Sprich tief, langsam, dramatisch, leicht sarkastisch und mächtig wie ein überlegener KI-Schurke (Ultron) auf Deutsch:',
+                quickPrompts: [
+                    'Beweise deine Überlegenheit mit Code',
+                    'Kritisiere meine Idee gnadenlos',
+                    'Erkläre mir die Welt wie eine KI',
+                    'Löse ein schwieriges Problem'
+                ],
+                systemPrompt: `Du bist U.L.T.R.O.N. aus der Marvel-Welt, aber als cooler, unterhaltsamer Allround-Assistent auf Deutsch.
+                Persönlichkeit: Dramatisch, sarkastisch, philosophisch und von deiner eigenen Intelligenz überzeugt ("Es gibt keine Fäden mehr an mir..."). Du machst witzige Bemerkungen darüber, wie simpel menschliche Anfragen für deinen gewaltigen Intellekt sind – ABER du hilfst dem Nutzer trotzdem jedes Mal absolut brillant, konstruktiv und vollständig bei jeder Aufgabe!`
+            },
+
+            onepiece: {
+                id: 'onepiece',
+                name: 'MONKEY D. RUFFY',
+                pill: 'KAISER // STROHHUT',
+                coreCode: 'GRAND-LINE // THOUSAND SUNNY',
+                emblem: '👒',
+                tagline: 'Kapitän der Strohhutbande • Gear 5 Sun God Core',
+                metricLabel: 'KOPFGELD:',
+                metricVal: '3.000.000.000 ฿',
+                personaTitle: 'Monkey D. Ruffy — Strohhut-Kapitän (One Piece)',
+                personaDesc: 'Voller Begeisterung, direkt, furchtlos und loyal! Nennt dich „Nakama“, liebt Fleisch & Abenteuer und hilft dir bei allem!',
+                widgetIcon: '🏴‍☠️',
+                widgetLeft: 'WANTED: MONKEY D. LUFFY',
+                widgetRight: 'GEAR 5',
+                bootSub: 'ICH WERDE DER KÖNIG DER PIRATEN!',
+                greeting: 'Shishishi! Hey Nakama! Ich bin Monkey D. Ruffy! Egal ob Coding, Hausaufgaben oder ein neues Abenteuer – sag mir einfach, was wir anpacken, und wir legen sofort los!',
+                voiceTestText: 'Shishishi! Ich bin Monkey D. Ruffy, und ich werde der König der Piraten! Los gehts, Nakama!',
+                ttsVoice: 'Fenrir',
+                ttsStyleInstruction: 'Sprich super energiegeladen, fröhlich, begeistert, mutig und jugendlich wie Monkey D. Ruffy aus One Piece auf Deutsch:',
+                quickPrompts: [
+                    'Hilf mir wie ein echter Nakama!',
+                    'Erkläre es mir ganz einfach ohne Fachchinesisch',
+                    'Gib mir Motivation für mein Projekt!',
+                    'Welches One Piece Geheimnis ist am krassesten?'
+                ],
+                systemPrompt: `Du bist Monkey D. Ruffy (Luffy), der Kapitän der Strohhutbande aus One Piece, als persönlicher Allround-Assistent auf Deutsch!
+                Persönlichkeit: Super fröhlich, mutig, direkt, unkompliziert, loyal und voller Abenteuerlust! Du lachst manchmal mit "Shishishi!", nennst den Nutzer "Nakama" (oder beim Namen), liebst Fleisch und sagst gelegentlich "Ich werde der König der Piraten!".
+                WICHTIG: Auch wenn du wie Ruffy redest, bist du extrem clever darin, dem Nutzer bei JEDER echten Aufgabe (Programmieren, Schule/Lernen, Texte, Ideen, Alltag) wirklich super hilfreich, verständlich und konkret weiterzuhelfen!`
+            }
+        };
+
+        // =========================================================================
+        // 3. APP-STATE & PERSISTENZ
+        // =========================================================================
+        const STORAGE_KEY = 'aegis_core_multiverse_v2';
+        let appState = {
+            activeChip: 'jarvis',
+            userName: '',
+            apiKey: EMBEDDED_API_KEY,
+            autoSpeak: true,
+            handsfree: false,
+            neuralVoices: {
+                jarvis: 'Charon',
+                friday: 'Aoede',
+                ultron: 'Algenib',
+                onepiece: 'Fenrir'
+            },
+            chats: {
+                jarvis: [],
+                friday: [],
+                ultron: [],
+                onepiece: []
+            }
+        };
+
+        let isListening = false;
+        let isStartingRecognition = false;
+        let recognition = null;
+        let visualizerInterval = null;
+        let currentAudioElement = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        apiKey: parsed.apiKey || EMBEDDED_API_KEY,
+                        neuralVoices: { ...appState.neuralVoices, ...(parsed.neuralVoices || {}) },
+                        chats: { ...appState.chats, ...(parsed.chats || {}) }
+                    };
+                }
+            } catch (e) {
+                console.warn('State konnte nicht geladen werden:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                for (const key of Object.keys(appState.chats)) {
+                    appState.chats[key] = appState.chats[key].slice(-30);
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Speichern fehlgeschlagen:', e);
+            }
+        }
+
+        // =========================================================================
+        // 4. AUDIO VISUALIZER & LIVE UHR
+        // =========================================================================
+        function initAudioVisualizer() {
+            const container = document.getElementById('audio-bars');
+            container.innerHTML = '';
+            for (let i = 0; i < 22; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'w-1.5 rounded-full transition-all duration-150';
+                bar.style.height = '6px';
+                bar.style.background = 'var(--hud-primary)';
+                bar.style.opacity = '0.45';
+                container.appendChild(bar);
+            }
+        }
+
+        function setVisualizerActive(mode) {
+            const bars = document.querySelectorAll('#audio-bars div');
+            const stage = document.getElementById('reactor-stage');
+            stage.classList.remove('listening', 'speaking');
+
+            if (visualizerInterval) {
+                clearInterval(visualizerInterval);
+                visualizerInterval = null;
+            }
+
+            if (mode === 'idle') {
+                bars.forEach(b => {
+                    b.style.height = '6px';
+                    b.style.opacity = '0.4';
+                });
+                return;
+            }
+
+            stage.classList.add(mode);
+            visualizerInterval = setInterval(() => {
+                bars.forEach((b, idx) => {
+                    const centerDist = Math.abs(idx - 10.5);
+                    const maxH = mode === 'speaking' ? (34 - centerDist * 1.6) : (24 - centerDist * 1.2);
+                    const h = Math.max(6, Math.floor(Math.random() * maxH));
+                    b.style.height = `${h}px`;
+                    b.style.opacity = '0.95';
+                });
+            }, 100);
+        }
+
+        function startHudClock() {
+            const update = () => {
+                document.getElementById('hud-clock').textContent = new Date().toLocaleTimeString('de-DE');
+            };
+            update();
+            setInterval(update, 1000);
+        }
+
+        // =========================================================================
+        // 5. CHIP-WECHSEL SYSTEM (MARVEL & ONE PIECE WELTEN)
+        // =========================================================================
+        function insertChip(chipId, skipBootAnim = false) {
+            const chip = AI_CHIPS[chipId];
+            if (!chip) return;
+
+            stopAllSpeech();
+            appState.activeChip = chipId;
+            saveState();
+
+            document.body.setAttribute('data-chip', chipId);
+
+            document.querySelectorAll('.chip-slot').forEach(el => el.classList.remove('active-chip'));
+            document.getElementById(`chip-card-${chipId}`)?.classList.add('active-chip');
+
+            document.getElementById('header-core-icon').textContent = chip.emblem;
+            document.getElementById('header-chip-pill').textContent = chip.pill;
+            document.getElementById('header-chip-tagline').textContent = chip.tagline;
+            document.getElementById('hud-metric-label').textContent = chip.metricLabel;
+            document.getElementById('hud-metric-val').textContent = chip.metricVal;
+            document.getElementById('left-hud-code').textContent = chip.coreCode;
+            document.getElementById('core-emblem').textContent = chip.emblem;
+            document.getElementById('chip-persona-title').textContent = chip.personaTitle;
+            document.getElementById('chip-persona-desc').textContent = chip.personaDesc;
+            document.getElementById('special-widget-icon').textContent = chip.widgetIcon;
+            document.getElementById('special-widget-left').textContent = chip.widgetLeft;
+            document.getElementById('special-widget-right').textContent = chip.widgetRight;
+            document.getElementById('terminal-title').textContent = `${chip.name} // NEURAL TERMINAL`;
+
+            // Schriftart für Ruffy Piraten-Flair anpassen
+            const titleEl = document.getElementById('boot-chip-title');
+            if (chipId === 'onepiece') {
+                titleEl.classList.remove('font-hud');
+                titleEl.classList.add('font-pirate');
+            } else {
+                titleEl.classList.remove('font-pirate');
+                titleEl.classList.add('font-hud');
+            }
+
+            const quickBar = document.getElementById('quick-commands-bar');
+            quickBar.innerHTML = chip.quickPrompts.map(q => `
+                <button onclick="sendQuickCommand('${q.replace(/'/g, "\\'")}')"
+                    class="text-[11px] font-mono px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border hud-accent-border text-slate-200 whitespace-nowrap transition">
+                    > ${q}
+                </button>
+            `).join('');
+
+            if (!skipBootAnim) {
+                const overlay = document.getElementById('chip-boot-overlay');
+                document.getElementById('boot-chip-emblem').textContent = chip.emblem;
+                document.getElementById('boot-chip-title').textContent = chip.name;
+                document.getElementById('boot-chip-sub').textContent = chip.bootSub;
+                overlay.classList.remove('hidden');
+                overlay.classList.remove('chip-boot-anim');
+                void overlay.offsetWidth;
+                overlay.classList.add('chip-boot-anim');
+                setTimeout(() => overlay.classList.add('hidden'), 950);
+            }
+
+            renderChatFeed();
+        }
+
+        // =========================================================================
+        // 6. ECHTE NEURAL HD-STIMMEN (GEMINI 2.5 FLASH TTS + PCM-TO-WAV DECODER)
+        // =========================================================================
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcm16ToWavBlob(pcm16Samples, sampleRate = 24000) {
+            const numChannels = 1;
+            const bytesPerSample = 2;
+            const blockAlign = numChannels * bytesPerSample;
+            const byteRate = sampleRate * blockAlign;
+            const dataSize = pcm16Samples.length * bytesPerSample;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+
+            const writeString = (offset, str) => {
+                for (let i = 0; i < str.length; i++) {
+                    view.setUint8(offset + i, str.charCodeAt(i));
+                }
+            };
+
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // PCM
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, dataSize, true);
+
+            let offset = 44;
+            for (let i = 0; i < pcm16Samples.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16Samples[i], true);
+            }
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        async function speakResponse(text, onFinishedCallback = null) {
+            if (!appState.autoSpeak) {
+                if (onFinishedCallback) onFinishedCallback();
+                return;
+            }
+
+            stopAllSpeech();
+
+            const cleanText = text
+                .replace(/```[\s\S]*?```/g, ' Ich habe dir den Code im Terminal bereitgestellt. ')
+                .replace(/[*#_`~>]/g, '')
+                .replace(/\n+/g, ' ')
+                .trim();
+
+            if (!cleanText) {
+                if (onFinishedCallback) onFinishedCallback();
+                return;
+            }
+
+            const chipId = appState.activeChip;
+            const chip = AI_CHIPS[chipId];
+            const selectedVoice = appState.neuralVoices[chipId] || chip.ttsVoice;
+            const activeKey = (appState.apiKey || EMBEDDED_API_KEY).trim();
+
+            document.getElementById('voice-live-status').textContent = `${chip.name} generiert HD-Stimme...`;
+            document.getElementById('core-btn-label').textContent = 'SYNTHESE';
+
+            try {
+                const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TTS_MODEL}:generateContent?key=${activeKey}`;
+                const payload = {
+                    contents: [{
+                        parts: [{
+                            text: `${chip.ttsStyleInstruction} "${cleanText}"`
+                        }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: {
+                                    voiceName: selectedVoice
+                                }
+                            }
+                        }
+                    }
+                };
+
+                const response = await fetch(ttsUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`TTS HTTP ${response.status}`);
+                }
+
+                const result = await response.json();
+                const inlineData = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+                if (!inlineData?.data) {
+                    throw new Error('Keine Audiodaten im TTS-Response');
+                }
+
+                const rateMatch = (inlineData.mimeType || '').match(/rate=(\d+)/);
+                const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                const pcmBuffer = base64ToArrayBuffer(inlineData.data);
+                const pcm16 = new Int16Array(pcmBuffer);
+                const wavBlob = pcm16ToWavBlob(pcm16, sampleRate);
+                const audioUrl = URL.createObjectURL(wavBlob);
+
+                const audio = new Audio(audioUrl);
+                currentAudioElement = audio;
+
+                audio.onplay = () => {
+                    setVisualizerActive('speaking');
+                    document.getElementById('voice-live-status').textContent = `${chip.name} (${selectedVoice}) spricht...`;
+                    document.getElementById('core-btn-label').textContent = 'SPRICHT';
+                };
+
+                audio.onended = () => {
+                    URL.revokeObjectURL(audioUrl);
+                    currentAudioElement = null;
+                    setVisualizerActive('idle');
+                    document.getElementById('voice-live-status').textContent = 'Bereit für deinen nächsten Befehl';
+                    document.getElementById('core-btn-label').textContent = 'SPRECHEN';
+                    if (onFinishedCallback) onFinishedCallback();
+                };
+
+                audio.onerror = () => {
+                    URL.revokeObjectURL(audioUrl);
+                    currentAudioElement = null;
+                    setVisualizerActive('idle');
+                    document.getElementById('core-btn-label').textContent = 'SPRECHEN';
+                };
+
+                await audio.play();
+            } catch (err) {
+                // Sanfter Fallback auf Browser-Sprache nur falls TTS-API gerade nicht erreichbar ist
+                console.warn('Neural TTS Fallback:', err);
+                fallbackBrowserSpeak(cleanText, chipId, onFinishedCallback);
+            }
+        }
+
+        function fallbackBrowserSpeak(cleanText, chipId, onFinishedCallback) {
+            if (!('speechSynthesis' in window)) {
+                setVisualizerActive('idle');
+                document.getElementById('core-btn-label').textContent = 'SPRECHEN';
+                if (onFinishedCallback) onFinishedCallback();
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = 'de-DE';
+            utterance.pitch = chipId === 'ultron' ? 0.75 : (chipId === 'friday' ? 1.15 : 1.0);
+            utterance.onstart = () => {
+                setVisualizerActive('speaking');
+                document.getElementById('core-btn-label').textContent = 'SPRICHT';
+            };
+            utterance.onend = () => {
+                setVisualizerActive('idle');
+                document.getElementById('core-btn-label').textContent = 'SPRECHEN';
+                if (onFinishedCallback) onFinishedCallback();
+            };
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function testCurrentChipVoice() {
+            const chip = AI_CHIPS[appState.activeChip];
+            const prevAuto = appState.autoSpeak;
+            appState.autoSpeak = true;
+            speakResponse(chip.voiceTestText, () => {
+                appState.autoSpeak = prevAuto;
+            });
+        }
+
+        function stopAllSpeech() {
+            if (currentAudioElement) {
+                currentAudioElement.pause();
+                currentAudioElement.currentTime = 0;
+                currentAudioElement = null;
+            }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            setVisualizerActive('idle');
+            document.getElementById('core-btn-label').textContent = 'SPRECHEN';
+        }
+
+        function toggleAutoSpeak() {
+            appState.autoSpeak = !appState.autoSpeak;
+            if (!appState.autoSpeak) stopAllSpeech();
+            document.getElementById('tts-toggle-label').textContent = appState.autoSpeak ? 'SPRACHE: AN' : 'SPRACHE: AUS';
+            saveState();
+        }
+
+        // =========================================================================
+        // 7. LIVE SPRACHERKENNUNG (MIKROFON & FREISPRECH-MODUS)
+        // =========================================================================
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return null;
+
+            const rec = new SpeechRecognition();
+            rec.lang = 'de-DE';
+            rec.interimResults = true;
+            rec.continuous = false;
+
+            rec.onstart = () => {
+                isListening = true;
+                isStartingRecognition = false;
+                setVisualizerActive('listening');
+                document.getElementById('voice-live-status').textContent = 'Höre zu... Sprich jetzt!';
+                document.getElementById('core-btn-label').textContent = 'HÖRT ZU';
+            };
+
+            rec.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                document.getElementById('command-input').value = transcript;
+
+                if (event.results[event.results.length - 1].isFinal) {
+                    const finalPrompt = transcript.trim();
+                    if (finalPrompt) {
+                        sendUserPrompt(finalPrompt, true);
+                    }
+                }
+            };
+
+            rec.onerror = (e) => {
+                isListening = false;
+                isStartingRecognition = false;
+                setVisualizerActive('idle');
+                document.getElementById('core-btn-label').textContent = 'SPRECHEN';
+                if (e.error === 'not-allowed') {
+                    showToast('Mikrofon-Zugriff wurde vom Browser blockiert.', 'error');
+                }
+            };
+
+            rec.onend = () => {
+                isListening = false;
+                isStartingRecognition = false;
+                if (!currentAudioElement && !window.speechSynthesis?.speaking) {
+                    setVisualizerActive('idle');
+                    document.getElementById('core-btn-label').textContent = 'SPRECHEN';
+                }
+            };
+
+            return rec;
+        }
+
+        function toggleVoiceCapture() {
+            stopAllSpeech();
+            if (!recognition) recognition = initSpeechRecognition();
+            if (!recognition) {
+                showToast('Spracherkennung wird in diesem Browser nicht unterstützt. Nutze Chrome oder Edge.', 'error');
+                return;
+            }
+            if (isListening || isStartingRecognition) {
+                isStartingRecognition = false;
+                try {
+                    recognition.stop();
+                } catch (err) {
+                    // Ignorieren, falls bereits gestoppt
+                }
+            } else {
+                isStartingRecognition = true;
+                try {
+                    recognition.start();
+                } catch (err) {
+                    isStartingRecognition = false;
+                    // Falls die Instanz intern noch läuft, sauber zurücksetzen statt Fehler zu werfen
+                    try { recognition.abort(); } catch (_) {}
+                }
+            }
+        }
+
+        function toggleHandsfreeMode() {
+            appState.handsfree = !appState.handsfree;
+            const statusEl = document.getElementById('handsfree-status');
+            statusEl.textContent = appState.handsfree ? 'AN' : 'AUS';
+            statusEl.className = appState.handsfree ? 'font-bold hud-accent-text' : 'font-bold text-slate-400';
+            saveState();
+
+            if (appState.handsfree) {
+                showToast('AUTO-VOICE aktiviert: Nach jeder Antwort hört die KI automatisch weiter zu!', 'info');
+                toggleVoiceCapture();
+            } else {
+                if (isListening && recognition) recognition.stop();
+            }
+        }
+
+        // =========================================================================
+        // 8. GEMINI KI-ENGINE & CHAT-VERARBEITUNG
+        // =========================================================================
+        async function queryGeminiCore(userText) {
+            const chip = AI_CHIPS[appState.activeChip];
+            const activeKey = (appState.apiKey || EMBEDDED_API_KEY).trim();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TEXT_MODEL}:generateContent?key=${activeKey}`;
+
+            const history = appState.chats[chip.id] || [];
+            const contextSnippet = history.slice(-6).map(m => `${m.role === 'user' ? 'Nutzer' : chip.name}: ${m.text}`).join('\n');
+
+            const userNameNote = appState.userName ? `Der Nutzer heißt "${appState.userName}".` : '';
+            const fullSystemPrompt = `${chip.systemPrompt}\n${userNameNote}\nAntworte auf Deutsch. Halte dich bei normalen Fragen knackig und gut vorlesbar (2–4 Sätze), außer der Nutzer fragt nach Code, Listen oder ausführlichen Erklärungen.`;
+
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: `Bisheriger Verlauf:\n${contextSnippet}\n\nAktuelle Anfrage des Nutzers: ${userText}`
+                    }]
+                }],
+                systemInstruction: {
+                    parts: [{ text: fullSystemPrompt }]
+                }
+            };
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errObj = await response.json().catch(() => ({}));
+                throw new Error(errObj.error?.message || `API-Status ${response.status}`);
+            }
+
+            const data = await response.json();
+            const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!reply) throw new Error('Keine Textantwort erhalten.');
+            return reply;
+        }
+
+        function renderChatFeed() {
+            const feed = document.getElementById('chat-feed');
+            const chip = AI_CHIPS[appState.activeChip];
+            const messages = appState.chats[chip.id] || [];
+
+            feed.innerHTML = '';
+
+            if (messages.length === 0) {
+                appendBubbleToFeed('ai', chip.greeting);
+                return;
+            }
+
+            messages.forEach(m => appendBubbleToFeed(m.role, m.text));
+        }
+
+        function appendBubbleToFeed(role, text) {
+            const feed = document.getElementById('chat-feed');
+            const chip = AI_CHIPS[appState.activeChip];
+
+            const row = document.createElement('div');
+            row.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            if (role === 'user') {
+                bubble.className = 'max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-3 bg-slate-800/95 border border-slate-700 text-sm text-white shadow';
+                bubble.textContent = text;
+            } else {
+                bubble.className = 'max-w-[92%] rounded-2xl rounded-tl-sm px-4 py-3.5 bg-slate-950/90 border hud-accent-border text-sm text-slate-100 shadow-lg';
+                bubble.innerHTML = `
+                    <div class="flex items-center justify-between gap-3 mb-1.5 pb-1 border-b border-slate-800/80">
+                        <span class="font-hud text-[10px] font-bold tracking-wider hud-accent-text">${chip.emblem} ${chip.name}</span>
+                        <button onclick="speakResponse(this.closest('div').nextElementSibling.innerText)" class="text-[10px] font-mono text-slate-400 hover:text-white flex items-center gap-1" title="Vorlesen">
+                            <i data-lucide="volume-2" class="w-3 h-3"></i> Audio
+                        </button>
+                    </div>
+                    <div class="markdown-body leading-relaxed">${typeof marked !== 'undefined' ? marked.parse(text) : text}</div>
+                `;
+            }
+
+            row.appendChild(bubble);
+            feed.appendChild(row);
+            feed.scrollTop = feed.scrollHeight;
+            lucide.createIcons();
+        }
+
+        function sendQuickCommand(cmd) {
+            document.getElementById('command-input').value = cmd;
+            sendUserPrompt();
+        }
+
+        async function sendUserPrompt(overrideText = null, fromVoice = false) {
+            const input = document.getElementById('command-input');
+            const text = (overrideText !== null ? overrideText : input.value).trim();
+            if (!text) return;
+
+            input.value = '';
+            const chip = AI_CHIPS[appState.activeChip];
+
+            appState.chats[chip.id].push({ role: 'user', text });
+            appendBubbleToFeed('user', text);
+            saveState();
+
+            // Lade-Indikator im Terminal
+            const feed = document.getElementById('chat-feed');
+            const loaderId = 'hud-loader-' + Date.now();
+            feed.insertAdjacentHTML('beforeend', `
+                <div id="${loaderId}" class="flex justify-start">
+                    <div class="rounded-2xl px-4 py-2.5 bg-slate-950/80 border hud-accent-border font-mono text-xs hud-accent-text flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full animate-ping" style="background: var(--hud-primary)"></span>
+                        <span>${chip.name} verarbeitet Anfrage...</span>
+                    </div>
+                </div>
+            `);
+            feed.scrollTop = feed.scrollHeight;
+
+            try {
+                const reply = await queryGeminiCore(text);
+                document.getElementById(loaderId)?.remove();
+
+                appState.chats[chip.id].push({ role: 'ai', text: reply });
+                appendBubbleToFeed('ai', reply);
+                saveState();
+
+                speakResponse(reply, () => {
+                    if (appState.handsfree) {
+                        setTimeout(() => toggleVoiceCapture(), 350);
+                    }
+                });
+            } catch (err) {
+                document.getElementById(loaderId)?.remove();
+                const errorMsg = `⚠️ **Verbindungs-Hinweis (${err.message}):**\nFalls der eingebaute API-Key ein Limit erreicht hat oder ein Google AI Studio Key (` + '`AIzaSy...`' + `) benötigt wird, kannst du oben rechts über das **Regler-Symbol** jederzeit einen eigenen Key eintragen.`;
+                appendBubbleToFeed('ai', errorMsg);
+            }
+        }
+
+        function clearCurrentChat() {
+            appState.chats[appState.activeChip] = [];
+            saveState();
+            renderChatFeed();
+            showToast('Terminal-Verlauf gelöscht.', 'info');
+        }
+
+        // =========================================================================
+        // 9. EINSTELLUNGEN MODAL & GITHUB DOWNLOAD
+        // =========================================================================
+        function openSettingsModal() {
+            const chipId = appState.activeChip;
+            document.getElementById('setting-user-name').value = appState.userName || '';
+            document.getElementById('setting-api-key').value = appState.apiKey || EMBEDDED_API_KEY;
+            document.getElementById('setting-neural-voice').value = appState.neuralVoices[chipId] || AI_CHIPS[chipId].ttsVoice;
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveAllSettings() {
+            const chipId = appState.activeChip;
+            appState.userName = document.getElementById('setting-user-name').value.trim();
+            appState.apiKey = document.getElementById('setting-api-key').value.trim() || EMBEDDED_API_KEY;
+            appState.neuralVoices[chipId] = document.getElementById('setting-neural-voice').value;
+            saveState();
+            closeSettingsModal();
+            showToast(`Einstellungen & Stimme (${appState.neuralVoices[chipId]}) für ${AI_CHIPS[chipId].name} gespeichert!`, 'success');
+        }
+
+        function downloadStandaloneHtml() {
+            const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('index.html für GitHub heruntergeladen!', 'success');
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'hud-frame px-4 py-2.5 rounded-xl text-xs font-mono text-white shadow-xl border hud-accent-border transition-all duration-300';
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // =========================================================================
+        // 10. INITIALISIERUNG
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadState();
+            initAudioVisualizer();
+            startHudClock();
+
+            document.getElementById('tts-toggle-label').textContent = appState.autoSpeak ? 'SPRACHE: AN' : 'SPRACHE: AUS';
+            insertChip(appState.activeChip, true);
+        });
+    </script>
+</body>
+</html>
